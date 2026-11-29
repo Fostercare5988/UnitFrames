@@ -29,6 +29,8 @@ F.PAGE = {
     { "buffBorders", "Buff borders", "A thin dark border round every buff icon." },
     { "debuffBorders", "Debuff borders", "A border in the dispel colour round every debuff icon." },
     { "enchantBorders", "Weapon enchant borders", "A border in the weapon's quality colour." },
+    "Minimap",
+    { "minimap", "Minimap button", "A button on the minimap: click it for the target cast bar, energy ticks and class colours; right-click it for this page." },
 }
 for _, row in ipairs(F.PAGE) do
     if type(row) == "table" and db[row[1]] == nil then db[row[1]] = row[4] ~= false end

@@ -20,6 +20,8 @@ Blizzard's player, target and pet frames, made better for World of Warcraft
 - **Borders** on buffs, debuffs and weapon enchants.
 
 Every feature has a switch on its page in AddOn Options; `/ffr` opens it.
+
+The round portrait on the minimap: **click** to switch the target cast bar, energy ticks and class colours; **right-click** for the settings; **drag** to move it. The settings can hide it.
 Ctrl+Shift shows a handle on every frame it places. The watched auras are their
 own addon, [Auras](https://github.com/Fostercare5988/Auras): with it, a watched
 aura leaves the rows and the top right.

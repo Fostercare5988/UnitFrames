@@ -21,10 +21,12 @@ SettingsRegistrar:AddRegistrant(function()
     Settings.RegisterAddOnCategory(category)
 end)
 
-SLASH_UNITFRAMES1 = "/ffr"
-SlashCmdList.UNITFRAMES = function()
+function F.OpenPage()
     if category then Settings.OpenToCategory(category:GetID()) end
 end
+
+SLASH_UNITFRAMES1 = "/ffr"
+SlashCmdList.UNITFRAMES = F.OpenPage
 
 -- The one public function: Auras calls it after its list changes, since the rows
 -- and the top right leave out what it shows.

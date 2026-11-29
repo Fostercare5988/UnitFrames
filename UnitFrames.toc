@@ -2,7 +2,8 @@
 ## Title: |cffff9e38UnitFrames|r |cffffd6a8[Fostercare5988]|r
 ## Notes: Blizzard's player and target frames: class colours, exact numbers, auras, cast bars, energy ticks
 ## Author: Fostercare5988
-## Version: 1.2.0
+## Version: 1.3.0
+## IconTexture: Interface\AddOns\UnitFrames\media\UnitFrames-Icon
 ## SavedVariablesPerCharacter: UnitFramesDB
 ## LoadSavedVariablesFirst: 1
 Core.lua
@@ -11,4 +12,5 @@ Cast.lua
 Energy.lua
 Auras.lua
 TopRight.lua
+Minimap.lua
 Page.lua
