@@ -34,21 +34,33 @@ pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
 pulse:SetBlendMode("ADD")
 pulse:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
 -- The tick's flash: the bright bottom edge and a white wash over the whole bar,
--- fading out over 0.4 s (12 of the engine's 30 steps a second). Not
--- SetIgnoreFramerateThrottle: with it the player saw no flash at all (1.4.1).
+-- fading out over 0.4 s. Built as our animations that show in play (Auras,
+-- Bags): hidden at rest, then shown at full alpha and played from the start. A
+-- texture resting at alpha 0 and restarted with an offset showed no flash in
+-- play (1.4.0 to 1.4.2).
 local wash = bar:CreateTexture(nil, "ARTWORK")
 wash:SetTexture("Interface\\Buttons\\WHITE8X8")
 wash:SetBlendMode("ADD")
 wash:SetAllPoints(bar)
 local FLASHES = {}
 for _, t in ipairs({ pulse, wash }) do
-    t:SetAlpha(0) -- seen only while the flash plays
+    t:Hide()
     local g = t:CreateAnimationGroup()
+    g:SetToFinalAlpha(true) -- no full-alpha frame between the end and the hide
     local fade = g:CreateAnimation("Alpha")
     fade:SetFromAlpha(t == pulse and 1 or 0.4); fade:SetToAlpha(0); fade:SetDuration(0.4)
-    FLASHES[#FLASHES + 1] = g
+    g:SetScript("OnFinished", function() t:Hide() end)
+    FLASHES[#FLASHES + 1] = { t, g }
 end
-local parts = { spark, glow, core, pulse, wash }
+local function Flash(play)
+    for _, f in ipairs(FLASHES) do
+        f[2]:Stop()
+        f[1]:SetAlpha(1)
+        f[1]:SetShown(play)
+        if play then f[2]:Play() end
+    end
+end
+local parts = { spark, glow, core }
 
 -- The tick clock: the last tick (start), the period (2 s, or 5 s after mana was
 -- spent), and whether a real tick has been seen (synced: until then no flash).
@@ -61,9 +73,9 @@ local function Run()
     if period == 5 and now >= blockedUntil then start, period = blockedUntil, 2 end
     if now >= start + period then start = start + math.floor((now - start) / period) * period end
     span:SetTimeSpan(start, start + period)
-    if synced and period == 2 and now - start < 0.4 then
-        for _, g in ipairs(FLASHES) do g:Restart(false, now - start) end
-    end
+    -- A tick: at the end of a period, or the first tick seen (a resync just after
+    -- a flash leaves it playing).
+    if synced and period == 2 and now - start < 0.4 and not FLASHES[1][2]:IsPlaying() then Flash(true) end
     if wake then wake:Cancel() end
     wake = C_Timer.NewTimer(start + period - now, Run)
 end
@@ -74,7 +86,7 @@ local function Refresh()
         and (power == 0 or power == 3) and bar:GetWidth() > 0
     if not on then
         if wake then wake:Cancel(); wake = nil end
-        for _, g in ipairs(FLASHES) do g:Stop() end
+        Flash(false)
         clock:Hide()
         for _, t in ipairs(parts) do t:Hide() end
         return
