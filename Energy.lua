@@ -34,8 +34,8 @@ pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
 pulse:SetBlendMode("ADD")
 pulse:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
 -- The tick's flash: the bright bottom edge and a white wash over the whole bar,
--- fading out over 0.4 s. Smooth: the engine steps an animation only 30 times a
--- second unless told otherwise (### Animation), which made the fade coarse.
+-- fading out over 0.4 s (12 of the engine's 30 steps a second). Not
+-- SetIgnoreFramerateThrottle: with it the player saw no flash at all (1.4.1).
 local wash = bar:CreateTexture(nil, "ARTWORK")
 wash:SetTexture("Interface\\Buttons\\WHITE8X8")
 wash:SetBlendMode("ADD")
@@ -44,7 +44,6 @@ local FLASHES = {}
 for _, t in ipairs({ pulse, wash }) do
     t:SetAlpha(0) -- seen only while the flash plays
     local g = t:CreateAnimationGroup()
-    g:SetIgnoreFramerateThrottle(true)
     local fade = g:CreateAnimation("Alpha")
     fade:SetFromAlpha(t == pulse and 1 or 0.4); fade:SetToAlpha(0); fade:SetDuration(0.4)
     FLASHES[#FLASHES + 1] = g
