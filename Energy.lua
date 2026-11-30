@@ -10,16 +10,19 @@ local bar = PlayerFrameManaBar
 local line = CreateFrame("Frame", nil, bar)
 line:SetAllPoints(bar)
 line:Hide()
-local spark = bar:CreateTexture(nil, "ARTWORK")   -- below the OVERLAY power text
+-- OVERLAY: the bar's own fill is drawn on ARTWORK and covered the line wherever the
+-- bar was full (the player, 2026-11-30: it showed only on the empty part, never at
+-- 100%). The power number and frame art are on PlayerFrameTextureFrame, above.
+local spark = bar:CreateTexture(nil, "OVERLAY")
 spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
 spark:SetBlendMode("ADD")
 spark:SetVertexColor(1, 1, 1, 0.9)
-local glow = bar:CreateTexture(nil, "ARTWORK")
+local glow = bar:CreateTexture(nil, "OVERLAY")
 glow:SetTexture("Interface\\Buttons\\WHITE8X8")
 glow:SetBlendMode("ADD")
 glow:SetVertexColor(1, 1, 1, 0.45)
 glow:SetPoint("CENTER", spark, "CENTER", 0, 0)
-local core = bar:CreateTexture(nil, "ARTWORK")
+local core = bar:CreateTexture(nil, "OVERLAY")
 core:SetTexture("Interface\\Buttons\\WHITE8X8")
 core:SetPoint("CENTER", spark, "CENTER", 0, 0)
 local parts = { spark, glow, core }
