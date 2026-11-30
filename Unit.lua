@@ -23,11 +23,13 @@ local function Fill(texture, unit)
 end
 local function ColorPlayer() Fill(playerFill, "player") end
 local function ColorTarget() Fill(targetFill, "target") end
+local PARTY = {} -- unit token and name font string of each party frame
+for i = 1, MAX_PARTY_MEMBERS do PARTY[i] = { "party" .. i, _G["PartyMemberFrame" .. i .. "Name"] } end
 local function ColorParty()
-    for i = 1, MAX_PARTY_MEMBERS do
-        local _, class = UnitClass("party" .. i)
+    for _, p in ipairs(PARTY) do
+        local _, class = UnitClass(p[1])
         local color = db.classColors and RAID_CLASS_COLORS[class or ""] or NORMAL_FONT_COLOR
-        _G["PartyMemberFrame" .. i .. "Name"]:SetTextColor(color.r, color.g, color.b)
+        p[2]:SetTextColor(color.r, color.g, color.b)
     end
 end
 hooksecurefunc("PlayerFrame_Update", ColorPlayer)

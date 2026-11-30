@@ -26,6 +26,7 @@ local function NewButton(row, i)
     b:SetPoint("TOP" .. row.side, row, "TOP" .. row.side, row.side == "RIGHT" and -x or x, y)
     b.edge = F.Edge(b)
     b.edge:SetVertexColor(0.15, 0.15, 0.15, 1)
+    b.edge:SetShown(row.filter == "HELPFUL")
     b.overlay = b:CreateTexture(nil, "OVERLAY")
     b.overlay:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.overlay:SetWidth(SIZE + 2); b.overlay:SetHeight(SIZE + 2)
@@ -59,18 +60,15 @@ local rows = {
     NewRow("TargetDebuffs", "target", "HARMFUL", TargetFrame, "RIGHT", "Target debuffs"),
 }
 
--- F10: buffs a dark edge, debuffs their dispel colour; written when the look changes.
+-- F10: buffs a dark edge (NewButton), debuffs their dispel colour; written when
+-- it changes.
 local function Border(b, dispel)
-    local look = b.row.filter == "HELPFUL" and (db.buffBorders and "buff" or "off")
-        or db.debuffBorders and (dispel or "") or "off"
-    if b.look == look then return end
-    b.look = look
-    b.edge:SetShown(look == "buff")
-    b.overlay:SetShown(look ~= "buff" and look ~= "off")
-    if look ~= "buff" and look ~= "off" then
-        local c = C_UnitAuras.GetAuraDispelTypeColor(look)
-        b.overlay:SetVertexColor(c.r, c.g, c.b, 1)
-    end
+    dispel = dispel or ""
+    if b.row.filter == "HELPFUL" or b.dispel == dispel then return end
+    b.dispel = dispel
+    local c = C_UnitAuras.GetAuraDispelTypeColor(dispel)
+    b.overlay:SetVertexColor(c.r, c.g, c.b, 1)
+    b.overlay:Show()
 end
 
 -- Under its frame until the player moves it; debuffs under the buffs while
@@ -148,9 +146,11 @@ end
 -- (TargetFrame.lua:87-90, TargetDebuffButton_Update), so it is off; the hook
 -- hides what a target change and the stock target of target still draw.
 TargetFrame:UnregisterEvent("UNIT_AURA")
+local stock = {}
+for i = 1, 5 do stock[#stock + 1] = _G["TargetFrameBuff" .. i] end
+for i = 1, 16 do stock[#stock + 1] = _G["TargetFrameDebuff" .. i] end
 hooksecurefunc("TargetDebuffButton_Update", function()
-    for i = 1, 5 do _G["TargetFrameBuff" .. i]:Hide() end
-    for i = 1, 16 do _G["TargetFrameDebuff" .. i]:Hide() end
+    for _, b in ipairs(stock) do b:Hide() end
 end)
 
 local events = CreateFrame("Frame")
@@ -170,11 +170,5 @@ events:SetScript("OnEvent", function(_, e, unit, info)
 end)
 
 function F.Rows() Unit("player"); Unit("target") end
--- A switch: its row; the borders: every button.
+-- A switch: its row.
 for _, row in ipairs(rows) do F.apply[row.key] = F.Rows end
-F.apply.buffBorders = function()
-    for _, row in ipairs(rows) do for _, b in ipairs(row.buttons) do b.look = nil end end
-    F.Rows()
-    if F.TopRight then F.TopRight() end
-end
-F.apply.debuffBorders = F.apply.buffBorders

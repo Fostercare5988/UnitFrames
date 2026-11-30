@@ -25,13 +25,18 @@ F.PAGE = {
     { "topDebuffs", "Debuffs", "The game's debuff icons at the top right." },
     { "topFromLeft", "Fill from the left", "The top-right buffs and debuffs start at the left and fill to the right. Off: they start at the right.", false },
     { "enchants", "Weapon enchants", "Poisons, oils and stones on your weapons, main hand left." },
-    "Borders",
-    { "buffBorders", "Buff borders", "A thin dark border round every buff icon." },
-    { "debuffBorders", "Debuff borders", "A border in the dispel colour round every debuff icon." },
-    { "enchantBorders", "Weapon enchant borders", "A border in the weapon's quality colour." },
     "Minimap",
     { "minimap", "Minimap button", "A button on the minimap: click it for the target cast bar, energy ticks and class colours; right-click it for this page." },
 }
+-- One sweep clears every saved key nothing owns (KNOWN_PATTERNS KP-64): a
+-- retired switch goes by itself (the three border switches, 2026-11-30).
+local OWNED = { castbar = true, minimapAngle = true } -- Cast.lua, Minimap.lua
+for _, row in ipairs(F.PAGE) do
+    if type(row) == "table" then OWNED[row[1]] = true end
+end
+for key in pairs(db) do
+    if not OWNED[key] then db[key] = nil end
+end
 for _, row in ipairs(F.PAGE) do
     if type(row) == "table" and db[row[1]] == nil then db[row[1]] = row[4] ~= false end
 end

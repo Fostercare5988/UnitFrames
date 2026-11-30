@@ -11,15 +11,18 @@ Blizzard's player, target and pet frames, made better for World of Warcraft
   your own cast bar moves with Ctrl+Shift.
 - **Target of target** redrawn only when what it shows changes.
 - **Raid marks** on the target's portrait, solo marks too.
-- **Energy ticks** and the five-second mana rule on your power bar.
+- **Energy ticks** and the five-second mana rule on your power bar, drawn by the
+  game engine (no addon code runs each frame).
 - **Buffs and debuffs** under the player and target frames, with sweeps,
   countdowns and dispel colours.
 - **The top-right buffs, debuffs and weapon enchants**, each area moved with
   Ctrl+Shift; the buffs and debuffs fill from the left or the right (a switch);
   the poison on each weapon, main hand left; the time left counts down on the icon.
-- **Borders** on buffs, debuffs and weapon enchants.
+- **Borders:** dark on buffs, the dispel colour on debuffs, the weapon's quality
+  colour on weapon enchants.
+- **Flashing** in a buff's last 31 seconds, drawn by the game engine.
 
-Every feature has a switch on its page in AddOn Options; `/ffr` opens it.
+Each frame and row has a switch on its page in AddOn Options; `/ffr` opens it.
 
 The round portrait on the minimap: **click** to switch the target cast bar, energy ticks and class colours; **right-click** for the settings; **drag** to move it. The settings can hide it.
 Ctrl+Shift shows a handle on every frame it places. The watched auras are their

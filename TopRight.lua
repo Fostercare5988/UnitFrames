@@ -3,8 +3,8 @@
 -- borders. The stock buttons redraw themselves every frame (BuffFrame.xml: the
 -- buttons' BuffButton_OnUpdate, TemporaryEnchantFrame's BuffFrame_Enchant_OnUpdate,
 -- BuffFrame's flash clock). Here the time left is a countdown on the icon (F12),
--- and a button runs its stock redraw only while it flashes (its last
--- BUFF_WARNING_TIME seconds) or holds the tooltip.
+-- the flash an animation, and a button runs its stock redraw only while it holds
+-- the tooltip.
 local _, F = ...
 local db = UnitFramesDB
 
@@ -22,21 +22,34 @@ local debuffs = Area("TopDebuffs", "Debuffs", 275, 35, -250, -95)
 local enchants = Area("Enchants", "Weapon enchants", 65, 30, -180, -13)
 local areas = { buffs, debuffs }
 
--- The stock clocks: the flash (BuffFrame) and the enchants' redraw, run only
--- while a button is live (flashing or under the cursor).
+-- The stock clocks. BuffFrame's paces the tooltip's redraw (TOOLTIP_UPDATE_TIME):
+-- it runs while a button holds the tooltip, as does that button's stock redraw.
+-- TemporaryEnchantFrame's drew the enchants' flash and time; the flash is the
+-- animation below and Weapons lays them out on their events, so it never runs.
 local frameClock = BuffFrame:GetScript("OnUpdate")
-local enchantClock = TemporaryEnchantFrame:GetScript("OnUpdate")
 BuffFrame:SetScript("OnUpdate", nil)
 TemporaryEnchantFrame:SetScript("OnUpdate", nil)
-local live = {}
-local function Live(b, on)
-    if (live[b] or false) == on then return end
-    live[b] = on or nil
+local hovered = {}
+local function Hover(b, on)
+    if (hovered[b] or false) == on then return end
+    hovered[b] = on or nil
     b:SetScript("OnUpdate", on and b.stock or nil)
-    if not on then b:SetAlpha(1) end
-    BuffFrame:SetScript("OnUpdate", next(live) and frameClock or nil)
-    local enchant = live[TempEnchant1] or live[TempEnchant2]
-    TemporaryEnchantFrame:SetScript("OnUpdate", enchant and enchantClock or nil)
+    BuffFrame:SetScript("OnUpdate", next(hovered) and frameClock or nil)
+end
+
+-- The flash of a button's last BUFF_WARNING_TIME seconds, played by the engine
+-- (### AnimationGroup): the stock look (BuffFrame.lua: 0.75 s each way down to
+-- BUFF_MIN_ALPHA), every button in step with the game clock as the stock one was.
+local FLASH = BUFF_FLASH_TIME_ON
+local function Flash(b, on)
+    if b.flashing == on then return end
+    b.flashing = on
+    if on then
+        b.flash:Play(false, GetTime() % (2 * FLASH))
+    else
+        b.flash:Stop()
+        b:SetAlpha(1)
+    end
 end
 
 -- When each button starts to flash (its last BUFF_WARNING_TIME seconds); one
@@ -55,18 +68,17 @@ Wake = function()
     if not wakeAt or now < wakeAt then return end
     wakeAt = nil
     for b, at in pairs(flashAt) do
-        if at <= now then flashAt[b] = nil; Live(b, true) end
+        if at <= now then flashAt[b] = nil; Flash(b, true) end
     end
     for _, at in pairs(flashAt) do Arm(at) end
 end
 
--- The countdown from the time left; the button turns live when it starts to flash.
+-- The countdown from the time left, and the flash in its last seconds.
 local function Countdown(b, left)
-    local hovered = GameTooltip:IsOwned(b) and true or false
     if not left or left <= 0 then
         flashAt[b] = nil
         b.cd:Clear(); b.ends = nil
-        return Live(b, hovered)
+        return Flash(b, false)
     end
     local ends = GetTime() + left
     if not b.ends or math.abs(b.ends - ends) > 0.1 then
@@ -75,7 +87,7 @@ local function Countdown(b, left)
         flashAt[b] = left > BUFF_WARNING_TIME and ends - BUFF_WARNING_TIME or nil
         if flashAt[b] then Arm(flashAt[b]) end
     end
-    Live(b, hovered or left <= BUFF_WARNING_TIME)
+    Flash(b, left <= BUFF_WARNING_TIME)
 end
 
 -- Shown buttons, eight to a line, closing up round hidden ones: from the left
@@ -116,19 +128,15 @@ local function Setup(b, area)
     b.cd = F.Cooldown(b, 12)
     b.cd:SetDrawSwipe(false)
     b.edge = F.Edge(b)
-    b:HookScript("OnEnter", function() Live(b, true) end)
-    b:HookScript("OnLeave", function() Countdown(b, b.ends and b.ends - GetTime()) end)
+    b.flash = b:CreateAnimationGroup()
+    b.flash:SetLooping("BOUNCE")
+    local fade = b.flash:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1); fade:SetToAlpha(BUFF_MIN_ALPHA); fade:SetDuration(FLASH)
+    b:HookScript("OnEnter", function() Hover(b, true) end)
+    b:HookScript("OnLeave", function() Hover(b, false) end)
     area.buttons[#area.buttons + 1] = b
 end
 
-local function Style(b)
-    if b.buffFilter == "HARMFUL" then
-        b.border:SetAlpha(db.debuffBorders and 1 or 0)
-    else
-        b.edge:SetVertexColor(0.15, 0.15, 0.15, 1)
-        b.edge:SetShown(db.buffBorders)
-    end
-end
 
 -- After the stock BuffButton_Update (every PLAYER_AURAS_CHANGED): hidden when the
 -- aura has no icon or shows elsewhere (SuperWoW GetPlayerBuffID names it), then
@@ -151,7 +159,6 @@ hooksecurefunc("BuffButton_Update", function()
     if index >= 0 and (id and not name or not id and not GetPlayerBuffTexture(index)) then b:Hide()
     elseif name and F.Hidden(name, "player", "top") then b:Hide() end
     Countdown(b, b:IsShown() and b.untilCancelled ~= 1 and GetPlayerBuffTimeLeft(index))
-    Style(b)
     local shown = b:IsShown() and true or false
     if b.wasShown ~= shown then b.wasShown = shown; LayoutSoon() end
 end)
@@ -210,7 +217,7 @@ local function Weapons()
         F.Texture(b.poison, poison or nil)
         b.poison:SetShown(poison and true or false)
         b.border:SetAlpha(0) -- quality belongs to the weapon, drawn by the edge
-        local quality = b:IsShown() and db.enchantBorders and GetInventoryItemQuality("player", b:GetID())
+        local quality = b:IsShown() and GetInventoryItemQuality("player", b:GetID())
         if quality and quality >= 0 then b.edge:SetVertexColor(GetItemQualityColor(quality)) end
         b.edge:SetShown(quality and quality >= 0 and true or false)
         b:ClearAllPoints() -- by the hand it shows, main hand left
@@ -233,14 +240,17 @@ function F.TopRight()
     this = was
     Weapons()
 end
-F.apply.topBuffs, F.apply.topDebuffs, F.apply.enchants, F.apply.enchantBorders =
-    F.TopRight, F.TopRight, F.TopRight, F.TopRight
+F.apply.topBuffs, F.apply.topDebuffs, F.apply.enchants = F.TopRight, F.TopRight, F.TopRight
 F.apply.topFromLeft = LayoutSoon
 
 local i = 0
 while _G["BuffButton" .. i] do
     local b = _G["BuffButton" .. i]
     Setup(b, b.buffFilter == "HARMFUL" and debuffs or buffs)
+    if b.buffFilter ~= "HARMFUL" then -- a debuff keeps the stock border in its dispel colour
+        b.edge:SetVertexColor(0.15, 0.15, 0.15, 1)
+        b.edge:Show()
+    end
     i = i + 1
 end
 for n = 1, 2 do
