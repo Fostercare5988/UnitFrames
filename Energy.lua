@@ -1,26 +1,19 @@
 -- F7: energy ticks and the five-second mana rule on your power bar: a bright
--- line runs to the next tick and the bar's bottom edge flashes on each tick.
--- The engine draws both, so no Lua runs per frame: the line rides the fill of
--- an unseen timer bar (### statusBar:SetTimerDuration), the flash is an Alpha
--- animation (### AnimationGroup), and Lua wakes once a tick to start the next.
--- Width 6, the player's values.
+-- line runs to the next tick (OnUpdate while it shows: animation, VANILLAFORGE §2).
+-- Width 6, the player's values. No flash on a tick: 1.4.x drew the line and a
+-- flash by the engine and neither showed in play; the player asked for 1.3.0's
+-- line with no flash (2026-11-30).
 local _, F = ...
 local db = UnitFramesDB
 
 local bar = PlayerFrameManaBar
--- The clock: its fill's right edge is the line. Inset by half the line on each
--- side, so the line stays on the bar.
-local clock = CreateFrame("StatusBar", nil, bar)
-clock:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-clock:SetStatusBarColor(0, 0, 0, 0)
-clock:Hide()
-local span = C_DurationUtil.CreateDuration()
-clock:SetTimerDuration(span) -- the bar keeps the object and follows its new spans
+local line = CreateFrame("Frame", nil, bar)
+line:SetAllPoints(bar)
+line:Hide()
 local spark = bar:CreateTexture(nil, "ARTWORK")   -- below the OVERLAY power text
 spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
 spark:SetBlendMode("ADD")
 spark:SetVertexColor(1, 1, 1, 0.9)
-spark:SetPoint("CENTER", clock:GetStatusBarTexture(), "RIGHT", 0, 0)
 local glow = bar:CreateTexture(nil, "ARTWORK")
 glow:SetTexture("Interface\\Buttons\\WHITE8X8")
 glow:SetBlendMode("ADD")
@@ -29,87 +22,50 @@ glow:SetPoint("CENTER", spark, "CENTER", 0, 0)
 local core = bar:CreateTexture(nil, "ARTWORK")
 core:SetTexture("Interface\\Buttons\\WHITE8X8")
 core:SetPoint("CENTER", spark, "CENTER", 0, 0)
-local pulse = bar:CreateTexture(nil, "ARTWORK")
-pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
-pulse:SetBlendMode("ADD")
-pulse:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
--- The tick's flash: the bright bottom edge and a white wash over the whole bar,
--- fading out over 0.4 s. Built as our animations that show in play (Auras,
--- Bags): hidden at rest, then shown at full alpha and played from the start. A
--- texture resting at alpha 0 and restarted with an offset showed no flash in
--- play (1.4.0 to 1.4.2).
-local wash = bar:CreateTexture(nil, "ARTWORK")
-wash:SetTexture("Interface\\Buttons\\WHITE8X8")
-wash:SetBlendMode("ADD")
-wash:SetAllPoints(bar)
-local FLASHES = {}
-for _, t in ipairs({ pulse, wash }) do
-    t:Hide()
-    local g = t:CreateAnimationGroup()
-    g:SetToFinalAlpha(true) -- no full-alpha frame between the end and the hide
-    local fade = g:CreateAnimation("Alpha")
-    fade:SetFromAlpha(t == pulse and 1 or 0.4); fade:SetToAlpha(0); fade:SetDuration(0.4)
-    g:SetScript("OnFinished", function() t:Hide() end)
-    FLASHES[#FLASHES + 1] = { t, g }
-end
-local function Flash(play)
-    for _, f in ipairs(FLASHES) do
-        f[2]:Stop()
-        f[1]:SetAlpha(1)
-        f[1]:SetShown(play)
-        if play then f[2]:Play() end
-    end
-end
 local parts = { spark, glow, core }
 
 -- The tick clock: the last tick (start), the period (2 s, or 5 s after mana was
--- spent), and whether a real tick has been seen (synced: until then no flash).
+-- spent), and whether a real tick has been seen (synced).
 local start, period, blockedUntil, synced = 0, 2, nil, false
-local power, last, width, on, wake
+local power, last, width, half, scale, lastX
 
--- The period running now on the clock, its flash, and one wake at its end.
-local function Run()
+local function Render()
     local now = GetTime()
     if period == 5 and now >= blockedUntil then start, period = blockedUntil, 2 end
-    if now >= start + period then start = start + math.floor((now - start) / period) * period end
-    span:SetTimeSpan(start, start + period)
-    -- A tick: at the end of a period, or the first tick seen (a resync just after
-    -- a flash leaves it playing).
-    if synced and period == 2 and now - start < 0.4 and not FLASHES[1][2]:IsPlaying() then Flash(true) end
-    if wake then wake:Cancel() end
-    wake = C_Timer.NewTimer(start + period - now, Run)
+    local elapsed = (now - start) % period
+    local x = half + (width - 2 * half) * elapsed / period
+    x = math.floor(x * scale + 0.5) / scale -- move only when the screen pixel changes
+    if x ~= lastX then lastX = x; spark:SetPoint("CENTER", bar, "LEFT", x, 0) end
 end
 
 -- Shown for energy and mana, alive, on a visible bar; laid out when its size changes.
 local function Refresh()
-    on = db.energyTicks and bar:IsVisible() and not UnitIsDeadOrGhost("player")
+    local on = db.energyTicks and bar:IsVisible() and not UnitIsDeadOrGhost("player")
         and (power == 0 or power == 3) and bar:GetWidth() > 0
     if not on then
-        if wake then wake:Cancel(); wake = nil end
-        Flash(false)
-        clock:Hide()
+        line:SetScript("OnUpdate", nil)
         for _, t in ipairs(parts) do t:Hide() end
         return
     end
     if width ~= bar:GetWidth() then
         width = bar:GetWidth()
         local h = bar:GetHeight()
-        local half = math.min(12, width) / 2
-        clock:ClearAllPoints()
-        clock:SetPoint("TOPLEFT", bar, "TOPLEFT", half, 0)
-        clock:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -half, 0)
+        half = math.min(12, width) / 2
         spark:SetWidth(half * 2); spark:SetHeight(math.min(16, h))
         core:SetWidth(math.min(6, half * 2)); core:SetHeight(math.min(16, h))
         glow:SetWidth(math.min(8, half * 2)); glow:SetHeight(math.min(16, h))
-        pulse:SetWidth(width); pulse:SetHeight(math.min(4, h))
+        lastX = nil
     end
-    clock:Show()
+    scale = bar:GetEffectiveScale()
     for _, t in ipairs(parts) do t:Show() end
-    Run()
+    line:Show()
+    line:SetScript("OnUpdate", Render)
+    Render()
 end
 F.apply.energyTicks = Refresh
+function F.Tick() return start, period end
 
--- Until a gain shows where the server's tick falls, a 2 s cycle from now, unflashed.
+-- Until a gain shows where the server's tick falls, a 2 s cycle from now.
 local gain, gainAt, spellGain, spellAt, candidate = 0, nil, 0, nil, nil
 local function Reset()
     power, last = UnitPowerType("player"), UnitMana("player")
@@ -144,12 +100,12 @@ local function Judge()
     elseif not blockedUntil or at >= blockedUntil then
         start, period, synced = at, 2, true
     end
-    if on then Run() end
+    Refresh()
 end
 
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-    "SPELL_ENERGIZE_ON_SELF" }) do events:RegisterEvent(e) end
+    "UI_SCALE_CHANGED", "SPELL_ENERGIZE_ON_SELF" }) do events:RegisterEvent(e) end
 events:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player")
 events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
 events:SetScript("OnEvent", function(_, e, _, _, _, kind, amount)
@@ -159,6 +115,8 @@ events:SetScript("OnEvent", function(_, e, _, _, _, kind, amount)
             if not spellAt or now - spellAt > 0.35 then spellGain = 0 end
             spellGain, spellAt = spellGain + amount, now
         end
+    elseif e == "UI_SCALE_CHANGED" then
+        Refresh()
     elseif e ~= "UNIT_POWER_UPDATE" or UnitPowerType("player") ~= power then
         Reset()
     else
@@ -168,7 +126,6 @@ events:SetScript("OnEvent", function(_, e, _, _, _, kind, amount)
         if diff < 0 and power == 0 then -- mana spent: five seconds without a tick
             start, period = GetTime(), 5
             blockedUntil = start + 5
-            if on then Run() end
         elseif diff > 0 then
             if not gainAt then C_Timer.After(0.15, Judge) end
             gain, gainAt = gain + diff, GetTime()

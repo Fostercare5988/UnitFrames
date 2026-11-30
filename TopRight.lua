@@ -39,13 +39,14 @@ end
 
 -- The flash of a button's last BUFF_WARNING_TIME seconds, played by the engine
 -- (### AnimationGroup): the stock look (BuffFrame.lua: 0.75 s each way down to
--- BUFF_MIN_ALPHA), every button in step with the game clock as the stock one was.
+-- BUFF_MIN_ALPHA). Played from the start, as Auras' pulse that shows in play: the
+-- energy flash, played with an offset, never showed (1.4.0-1.4.3).
 local FLASH = BUFF_FLASH_TIME_ON
 local function Flash(b, on)
     if b.flashing == on then return end
     b.flashing = on
     if on then
-        b.flash:Play(false, GetTime() % (2 * FLASH))
+        b.flash:Play()
     else
         b.flash:Stop()
         b:SetAlpha(1)
