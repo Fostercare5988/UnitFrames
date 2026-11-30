@@ -33,11 +33,23 @@ local pulse = bar:CreateTexture(nil, "ARTWORK")
 pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
 pulse:SetBlendMode("ADD")
 pulse:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
-pulse:SetAlpha(0) -- seen only while the flash plays
-local flash = pulse:CreateAnimationGroup()
-local fade = flash:CreateAnimation("Alpha")
-fade:SetFromAlpha(1); fade:SetToAlpha(0); fade:SetDuration(0.25)
-local parts = { spark, glow, core, pulse }
+-- The tick's flash: the bright bottom edge and a white wash over the whole bar,
+-- fading out over 0.4 s. Smooth: the engine steps an animation only 30 times a
+-- second unless told otherwise (### Animation), which made the fade coarse.
+local wash = bar:CreateTexture(nil, "ARTWORK")
+wash:SetTexture("Interface\\Buttons\\WHITE8X8")
+wash:SetBlendMode("ADD")
+wash:SetAllPoints(bar)
+local FLASHES = {}
+for _, t in ipairs({ pulse, wash }) do
+    t:SetAlpha(0) -- seen only while the flash plays
+    local g = t:CreateAnimationGroup()
+    g:SetIgnoreFramerateThrottle(true)
+    local fade = g:CreateAnimation("Alpha")
+    fade:SetFromAlpha(t == pulse and 1 or 0.4); fade:SetToAlpha(0); fade:SetDuration(0.4)
+    FLASHES[#FLASHES + 1] = g
+end
+local parts = { spark, glow, core, pulse, wash }
 
 -- The tick clock: the last tick (start), the period (2 s, or 5 s after mana was
 -- spent), and whether a real tick has been seen (synced: until then no flash).
@@ -50,7 +62,9 @@ local function Run()
     if period == 5 and now >= blockedUntil then start, period = blockedUntil, 2 end
     if now >= start + period then start = start + math.floor((now - start) / period) * period end
     span:SetTimeSpan(start, start + period)
-    if synced and period == 2 and now - start < 0.25 then flash:Restart(false, now - start) end
+    if synced and period == 2 and now - start < 0.4 then
+        for _, g in ipairs(FLASHES) do g:Restart(false, now - start) end
+    end
     if wake then wake:Cancel() end
     wake = C_Timer.NewTimer(start + period - now, Run)
 end
@@ -61,7 +75,7 @@ local function Refresh()
         and (power == 0 or power == 3) and bar:GetWidth() > 0
     if not on then
         if wake then wake:Cancel(); wake = nil end
-        flash:Stop()
+        for _, g in ipairs(FLASHES) do g:Stop() end
         clock:Hide()
         for _, t in ipairs(parts) do t:Hide() end
         return

@@ -65,7 +65,7 @@ F.Countdown:SetBreakpoints({
 
 -- A native Cooldown over `parent` that counts down in that look.
 function F.Cooldown(parent, size)
-    local cd = CreateFrame("Cooldown", nil, parent, "CooldownFrameTemplate")
+    local cd = CreateFrame("Cooldown", nil, parent) -- no template: its 1.12 model scale never reached a Cooldown (/run, 2026-11-30)
     cd:SetAllPoints(parent)
     cd:SetReverse(true)
     cd:SetDrawBling(false)
