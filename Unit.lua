@@ -156,16 +156,11 @@ end)
 tot:HookScript("OnShow", ReadUnit)
 tot:HookScript("OnHide", function() Listen(false) end)
 
--- F6: the target's raid mark on its portrait. Solo the server refuses marks;
--- NamPower's SetRaidTarget then sets one only this client sees
--- (NP_EnableLocalSetRaidTarget), and the target frame is redrawn here.
--- UNVERIFIED: whether RAID_TARGET_UPDATE fires for a local mark.
+-- F6: the target's raid mark on its portrait. Solo, NamPower's SetRaidTarget sets
+-- one only this client sees and fires RAID_TARGET_UPDATE, so the game draws it.
 TargetRaidTargetIcon:ClearAllPoints()
 TargetRaidTargetIcon:SetPoint("CENTER", TargetPortrait, "CENTER", 0, 0)
 TargetRaidTargetIcon:SetWidth(22); TargetRaidTargetIcon:SetHeight(22)
-hooksecurefunc("SetRaidTarget", function()
-    if GetNumRaidMembers() == 0 and GetNumPartyMembers() == 0 then TargetFrame_UpdateRaidTargetIcon() end
-end)
 
 -- F13: the stock frames' handles; the client saves where they were put.
 F.Movable(PlayerFrame, "Player")

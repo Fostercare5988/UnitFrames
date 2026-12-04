@@ -11,8 +11,7 @@ Blizzard's player, target and pet frames, made better for World of Warcraft
   your own cast bar moves with Ctrl+Shift.
 - **Target of target** redrawn only when what it shows changes.
 - **Raid marks** on the target's portrait, solo marks too.
-- **Energy ticks** and the five-second mana rule on your power bar, drawn by the
-  game engine (no addon code runs each frame).
+- **Energy ticks** and the five-second mana rule on your power bar.
 - **Buffs and debuffs** under the player and target frames, with sweeps,
   countdowns and dispel colours.
 - **The top-right buffs, debuffs and weapon enchants**, each area moved with
