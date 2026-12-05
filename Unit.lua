@@ -23,19 +23,18 @@ local function Fill(texture, unit)
 end
 local function ColorPlayer() Fill(playerFill, "player") end
 local function ColorTarget() Fill(targetFill, "target") end
-local PARTY = {} -- unit token and name font string of each party frame
+local PARTY = {} -- unit token and name font string of each party frame, by its ID
 for i = 1, MAX_PARTY_MEMBERS do PARTY[i] = { "party" .. i, _G["PartyMemberFrame" .. i .. "Name"] } end
-local function ColorParty()
-    for _, p in ipairs(PARTY) do
-        local _, class = UnitClass(p[1])
-        local color = db.classColors and RAID_CLASS_COLORS[class or ""] or NORMAL_FONT_COLOR
-        p[2]:SetTextColor(color.r, color.g, color.b)
-    end
+local function ColorParty(p)
+    local _, class = UnitClass(p[1])
+    local color = db.classColors and RAID_CLASS_COLORS[class or ""] or NORMAL_FONT_COLOR
+    p[2]:SetTextColor(color.r, color.g, color.b)
 end
 hooksecurefunc("PlayerFrame_Update", ColorPlayer)
 hooksecurefunc("TargetFrame_CheckFaction", ColorTarget)
-hooksecurefunc("PartyMemberFrame_UpdateMember", ColorParty)
-F.apply.classColors = function() ColorPlayer(); ColorTarget(); ColorParty() end
+-- It updates the frame in `this` (PartyMemberFrame.lua:43), once for each frame.
+hooksecurefunc("PartyMemberFrame_UpdateMember", function() ColorParty(PARTY[this:GetID()]) end)
+F.apply.classColors = function() ColorPlayer(); ColorTarget(); for _, p in ipairs(PARTY) do ColorParty(p) end end
 F.apply.classColors()
 
 -- F2: exact health and mana on the player and target frames (the target's in
@@ -60,6 +59,9 @@ for bar, unit in pairs(BARS) do
     fs:SetFont(STANDARD_TEXT_FONT, unit == "pet" and 9 or 10, "OUTLINE")
     fs:SetHeight(32)
     if unit == "pet" then fs:SetJustifyH("LEFT") end
+    -- Shown without hovering: one standing reason in the stock count (TextStatusBar.lua
+    -- lockShow), set once; a hover adds one and takes it away again.
+    bar.lockShow = 1
 end
 
 local function Numbers(bar)
@@ -82,7 +84,6 @@ local function Numbers(bar)
     else
         text = AbbreviateNumbers(cur)
     end
-    bar.lockShow = 1 -- shown without hovering (FrameXML TextStatusBar.lua)
     fs.written = nil -- the stock function wrote its own text just before
     F.Text(fs, text)
     fs:Show()

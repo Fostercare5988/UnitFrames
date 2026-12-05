@@ -2,7 +2,6 @@
 -- energy ticks, class colours); right-click: the page; drag: round the minimap, the
 -- angle saved. AutoLazy's tray takes it in like any other minimap button.
 local _, F = ...
-if not F.apply then return end -- no ClassicAPI: Core.lua said so
 local db = UnitFramesDB
 if type(db.minimapAngle) ~= "number" then db.minimapAngle = 92 end -- where it was dragged
 local RADIUS = 80 -- UNVERIFIED with a square minimap (Tweaks): there the tray holds it

@@ -27,14 +27,15 @@ core:SetTexture("Interface\\Buttons\\WHITE8X8")
 core:SetPoint("CENTER", spark, "CENTER", 0, 0)
 local parts = { spark, glow, core }
 
--- The tick clock: the last tick (start), the period (2 s, or 5 s after mana was
--- spent), and whether a real tick has been seen (synced).
-local start, period, blockedUntil, synced = 0, 2, nil, false
+-- The tick clock: the line runs from `start` for `period` (2 s; after mana was
+-- spent, to the first tick after the five seconds); `beat` is the last tick seen
+-- (synced) or guessed.
+local start, period, beat, blockedUntil, synced = 0, 2, 0, nil, false
 local power, last, width, half, scale, lastX
 
 local function Render()
     local now = GetTime()
-    if period == 5 and now >= blockedUntil then start, period = blockedUntil, 2 end
+    if period > 2 and now >= start + period then start, period = start + period, 2 end
     local elapsed = (now - start) % period
     local x = half + (width - 2 * half) * elapsed / period
     x = math.floor(x * scale + 0.5) / scale -- move only when the screen pixel changes
@@ -66,7 +67,6 @@ local function Refresh()
     Render()
 end
 F.apply.energyTicks = Refresh
-function F.Tick() return start, period end
 
 -- Until a gain shows where the server's tick falls, a 2 s cycle from now.
 local gain, gainAt, spellGain, spellAt, candidate = 0, nil, 0, nil, nil
@@ -74,6 +74,7 @@ local function Reset()
     power, last = UnitPowerType("player"), UnitMana("player")
     gain, gainAt, candidate = 0, nil, nil
     start, period, blockedUntil, synced = GetTime(), 2, nil, false
+    beat = start
     Refresh()
 end
 
@@ -99,11 +100,10 @@ local function Judge()
                 candidate = nil
             end
         end
-        if tick then start, period, candidate, synced = at, 2, nil, true end
+        if tick then start, period, beat, candidate, synced = at, 2, at, nil, true end
     elseif not blockedUntil or at >= blockedUntil then
-        start, period, synced = at, 2, true
+        start, period, beat, synced = at, 2, at, true
     end
-    Refresh()
 end
 
 local events = CreateFrame("Frame")
@@ -127,8 +127,13 @@ events:SetScript("OnEvent", function(_, e, _, _, _, kind, amount)
         local diff = value - last
         last = value
         if diff < 0 and power == 0 then -- mana spent: five seconds without a tick
-            start, period = GetTime(), 5
-            blockedUntil = start + 5
+            -- The server's 2 s beat goes on through them (ElvUI's oUF_EnergyManaRegen
+            -- keeps it): the line runs to its first tick after them. UNVERIFIED on
+            -- OctoWoW; the next gain sets the clock again either way.
+            local now = GetTime()
+            blockedUntil = now + 5
+            local ends = synced and beat + math.ceil((blockedUntil - beat) / 2) * 2 or blockedUntil
+            start, period = now, ends - now
         elseif diff > 0 then
             if not gainAt then C_Timer.After(0.15, Judge) end
             gain, gainAt = gain + diff, GetTime()

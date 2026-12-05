@@ -9,7 +9,7 @@ local OVERLAY = "Interface\\Buttons\\UI-Debuff-Overlays"
 
 local function OnEnter()
     GameTooltip:SetOwner(this, "ANCHOR_BOTTOMRIGHT")
-    GameTooltip:SetUnitAura(this.row.unit, this.index, this.row.filter)
+    GameTooltip:SetUnitAuraByAuraInstanceID(this.row.unit, this.auraInstanceID, this.row.filter)
     GameTooltip:Show()
 end
 local function OnLeave() GameTooltip:Hide() end
@@ -75,18 +75,24 @@ end
 -- there are any (the target's lower: its target of target and cast bar sit there).
 local function Place(row)
     if row:IsUserPlaced() then return end
-    row:ClearAllPoints()
     local buffs = row.filter == "HARMFUL" and rows[row.unit == "player" and 1 or 3]
-    local x, y = row.side == "RIGHT" and -5 or 5, row.side == "RIGHT" and -34 or 12
-    if buffs and buffs.used > 0 and buffs:IsShown() and not buffs:IsUserPlaced() then
-        local lines = math.ceil(buffs.used / PER_LINE)
+    local lines = buffs and buffs.used > 0 and buffs:IsShown() and not buffs:IsUserPlaced()
+        and math.ceil(buffs.used / PER_LINE) or 0
+    if row.lines == lines then return end
+    row.lines = lines
+    row:ClearAllPoints()
+    if lines > 0 then
         row:SetPoint("TOP" .. row.side, buffs, "TOP" .. row.side, 0, -lines * (SIZE + GAP) - 1)
     else
+        local x, y = row.side == "RIGHT" and -5 or 5, row.side == "RIGHT" and -34 or 12
         row:SetPoint("TOP" .. row.side, row.frame, "BOTTOM" .. row.side, x, y)
     end
 end
 
 local slots = {}
+-- Each unit's buttons by the aura they show (its auraInstanceID, API.md AuraData):
+-- two copies of one spell are two auras.
+local shown = { player = {}, target = {} }
 -- The unit's auras of the row's kind, in the game's order; one shown elsewhere
 -- (a watched aura) takes no button.
 local function Fill(row)
@@ -95,12 +101,13 @@ local function Fill(row)
         local _, n = C_UnitAuras.GetAuraSlots(row.unit, row.filter, nil, nil, slots)
         for i = 1, n do
             if used == MAX then break end
-            local name, texture, stacks, dispel, duration, expires, source, _, _, spellID =
+            local name, texture, stacks, dispel, duration, expires, source, _, _, spellID, _, _, _, _, _, id =
                 C_UnitAuras.UnitAuraBySlot(row.unit, slots[i])
             if texture and not F.Hidden(name, row.unit, nil, source) then
                 used = used + 1
                 local b = row.buttons[used] or NewButton(row, used)
-                b.index, b.spellID, b.source = i, spellID, source and UnitGUID(source)
+                b.auraInstanceID, b.spellID = id, spellID
+                if id then shown[row.unit][id] = b end
                 F.Texture(b.icon, texture)
                 F.Stacks(b, stacks)
                 F.Timing(b, duration, expires)
@@ -115,29 +122,25 @@ local function Fill(row)
 end
 
 local function Unit(unit)
+    table.wipe(shown[unit])
     for _, row in ipairs(rows) do if row.unit == unit then Fill(row) end end
     for _, row in ipairs(rows) do if row.unit == unit then Place(row) end end
 end
 
 -- Only refreshes or stack changes: each rewrites its own button. A new or lost
--- aura moves the others, so the rows are read again; so is an aura with no button.
+-- aura moves the others, so the rows are read again; so is an aura with no button
+-- that the Auras addon does not show.
 local data = {}
 local function Refresh(unit, ids)
     for i = 1, #ids do
         local d = C_UnitAuras.GetAuraDataByAuraInstanceID(unit, ids[i], data)
-        if not d then return false end
-        local row = rows[(unit == "player" and 1 or 3) + (d.isHelpful and 0 or 1)]
-        local hit = F.Hidden(d.name, unit, nil, d.sourceUnit)
-        for j = 1, hit and 0 or row.used do
-            local b = row.buttons[j]
-            if b.spellID == d.spellId and b.source == d.sourceGUID then
-                F.Stacks(b, d.applications)
-                F.Timing(b, d.duration, d.expirationTime)
-                hit = true
-                break
-            end
+        local b = d and shown[unit][ids[i]]
+        if b then
+            F.Stacks(b, d.applications)
+            F.Timing(b, d.duration, d.expirationTime)
+        elseif not (d and F.Hidden(d.name, unit, nil, d.sourceUnit)) then
+            return false
         end
-        if not hit then return false end
     end
     return true
 end

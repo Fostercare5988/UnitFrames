@@ -221,12 +221,14 @@ local function Weapons()
         local poison = b:IsShown() and PoisonIcon(id)
         F.Texture(b.poison, poison or nil)
         b.poison:SetShown(poison and true or false)
-        b.border:SetAlpha(0) -- quality belongs to the weapon, drawn by the edge
         local quality = b:IsShown() and GetInventoryItemQuality("player", b:GetID())
         if quality and quality >= 0 then b.edge:SetVertexColor(GetItemQualityColor(quality)) end
         b.edge:SetShown(quality and quality >= 0 and true or false)
-        b:ClearAllPoints() -- by the hand it shows, main hand left
-        b:SetPoint("TOPRIGHT", enchants, "TOPRIGHT", b:GetID() == 17 and 0 or -35, 0)
+        if b.hand ~= b:GetID() then -- by the hand it shows, main hand left; the stock update swaps them
+            b.hand = b:GetID()
+            b:ClearAllPoints()
+            b:SetPoint("TOPRIGHT", enchants, "TOPRIGHT", b.hand == 17 and 0 or -35, 0)
+        end
     end
 end
 
@@ -261,6 +263,7 @@ end
 for n = 1, 2 do
     local b = _G["TempEnchant" .. n]
     Setup(b, enchants)
+    b.border:SetAlpha(0) -- quality belongs to the weapon, drawn by the edge
     b.poison = b:CreateTexture(nil, "OVERLAY")
     b.poison:SetAllPoints(_G["TempEnchant" .. n .. "Icon"])
     b.poison:SetTexCoord(0.07, 0.93, 0.07, 0.93)
