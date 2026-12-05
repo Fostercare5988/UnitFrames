@@ -33,8 +33,8 @@ local hovered = {}
 local function Hover(b, on)
     if (hovered[b] or false) == on then return end
     hovered[b] = on or nil
-    b:SetScript("OnUpdate", on and b.stock or nil)
-    BuffFrame:SetScript("OnUpdate", next(hovered) and frameClock or nil)
+    b:SetScript("OnUpdate", on and b.stock or nil) -- vanillaforge-ignore: countdown-text-per-frame (the stock tooltip, while hovered)
+    BuffFrame:SetScript("OnUpdate", next(hovered) and frameClock or nil) -- vanillaforge-ignore: countdown-text-per-frame (while hovered)
 end
 
 -- The flash of a button's last BUFF_WARNING_TIME seconds, played by the engine

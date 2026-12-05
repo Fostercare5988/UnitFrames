@@ -62,7 +62,7 @@ local function Refresh()
     scale = bar:GetEffectiveScale()
     for _, t in ipairs(parts) do t:Show() end
     line:Show()
-    line:SetScript("OnUpdate", Render)
+    line:SetScript("OnUpdate", Render) -- vanillaforge-ignore: countdown-text-per-frame (the tick line's animation)
     Render()
 end
 F.apply.energyTicks = Refresh
