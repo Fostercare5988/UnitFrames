@@ -56,18 +56,22 @@ end
 -- When each button starts to flash (its last BUFF_WARNING_TIME seconds); one
 -- shared timer wakes at the earliest. It is armed again only when that moment
 -- comes sooner, so an aura change makes no new timer or closure (a timer each
--- was 0.5 KB/s of garbage, /lag 2026-11-17). A timer that finds the wake moved
--- later does nothing.
-local flashAt, wakeAt, Wake = {}, nil, nil
+-- was 0.5 KB/s of garbage, /lag 2026-11-17). GetTime() reads the clock live
+-- (API.md "GetTimeCached()"), so a wake can come a little early: it waits the
+-- rest. Giving up there left wakeAt set and no timer, and no buff flashed again.
+local flashAt, wakeAt, wake, Wake = {}, nil, nil, nil
 local function Arm(at)
     if wakeAt and wakeAt <= at then return end
+    if wake then wake:Cancel() end
     wakeAt = at
-    C_Timer.After(at - GetTime(), Wake)
+    wake = C_Timer.NewTimer(at - GetTime(), Wake)
 end
 Wake = function()
-    local now = GetTime() + 0.01
-    if not wakeAt or now < wakeAt then return end
+    wake = nil
+    local now, at = GetTime() + 0.01, wakeAt
     wakeAt = nil
+    if not at then return end
+    if now < at then return Arm(at) end
     for b, at in pairs(flashAt) do
         if at <= now then flashAt[b] = nil; Flash(b, true) end
     end

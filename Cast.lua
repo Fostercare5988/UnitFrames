@@ -25,7 +25,7 @@ bar.text:SetFont(STANDARD_TEXT_FONT, 10, "THINOUTLINE")
 -- The bar fills itself from the cast's span (statusbar:SetTimerDuration), so
 -- nothing runs per frame during a cast.
 local span = C_DurationUtil.CreateDuration()
-local endsAt, channel, locked
+local endsAt, channel, locked, ending
 
 -- Under the target frame, lower while the target of target shows; once the
 -- player has moved it, where it was put.
@@ -41,9 +41,13 @@ local function Stop()
     endsAt, channel, locked = nil, nil, nil
     bar:Hide()
 end
--- The stop event ends a cast; this one-shot check covers a missed one.
+-- The stop event ends a cast; this check covers a missed one. GetTime() reads the
+-- clock live (API.md "GetTimeCached()"): a check a little early waits the rest.
 local function EndIfOver()
-    if endsAt and GetTime() >= endsAt then Stop() end
+    ending = nil
+    if not endsAt then return end
+    local left = endsAt - GetTime()
+    if left > 0 then ending = C_Timer.NewTimer(left + 0.05, EndIfOver) else Stop() end
 end
 
 local function Read()
@@ -63,7 +67,8 @@ local function Read()
     end
     if endsAt ~= finish / 1000 then
         endsAt = finish / 1000
-        C_Timer.After(endsAt - GetTime() + 0.05, EndIfOver)
+        if ending then ending:Cancel() end
+        ending = C_Timer.NewTimer(endsAt - GetTime() + 0.05, EndIfOver)
     end
     local grey = notInterruptible and true or false
     if locked ~= grey then
