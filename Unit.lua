@@ -158,7 +158,8 @@ tot:HookScript("OnShow", ReadUnit)
 tot:HookScript("OnHide", function() Listen(false) end)
 
 -- F6: the target's raid mark on its portrait. Solo, NamPower's SetRaidTarget sets
--- one only this client sees and fires RAID_TARGET_UPDATE, so the game draws it.
+-- one only this client sees and fires RAID_TARGET_UPDATE, so the game draws it
+-- (NamPower SCRIPTS.md ### SetLocalRaidTargetIndex).
 TargetRaidTargetIcon:ClearAllPoints()
 TargetRaidTargetIcon:SetPoint("CENTER", TargetPortrait, "CENTER", 0, 0)
 TargetRaidTargetIcon:SetWidth(22); TargetRaidTargetIcon:SetHeight(22)
