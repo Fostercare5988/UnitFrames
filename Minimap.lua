@@ -22,7 +22,7 @@ local function Drag()
     Place()
 end
 
--- The menu (API.md, Menus and dropdowns). Each switch goes through the page's
+-- The menu (XMLUtil.md, Menus and dropdowns). Each switch goes through the page's
 -- setting, so the page and the frames follow it.
 local function Is(key) return db[key] end
 local function Flip(key) Settings.SetValue("UnitFrames_" .. key, not db[key]) end

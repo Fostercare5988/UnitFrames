@@ -42,7 +42,7 @@ local function Stop()
     bar:Hide()
 end
 -- The stop event ends a cast; this check covers a missed one. GetTime() reads the
--- clock live (API.md "GetTimeCached()"): a check a little early waits the rest.
+-- clock live (Time.md "GetTimeCached()"): a check a little early waits the rest.
 local function EndIfOver()
     ending = nil
     if not endsAt then return end

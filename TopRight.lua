@@ -57,7 +57,7 @@ end
 -- shared timer wakes at the earliest. It is armed again only when that moment
 -- comes sooner, so an aura change makes no new timer or closure (a timer each
 -- was 0.5 KB/s of garbage, /lag 2026-11-17). GetTime() reads the clock live
--- (API.md "GetTimeCached()"), so a wake can come a little early: it waits the
+-- (Time.md "GetTimeCached()"), so a wake can come a little early: it waits the
 -- rest. Giving up there left wakeAt set and no timer, and no buff flashed again.
 local flashAt, wakeAt, wake, Wake = {}, nil, nil, nil
 local function Arm(at)
@@ -169,7 +169,7 @@ hooksecurefunc("BuffButton_Update", function()
 end)
 hooksecurefunc("BuffButtons_UpdatePositions", LayoutSoon) -- it re-anchors stock buttons
 
--- A new duration is an update in UNIT_AURA_DELTA (API.md, updatedAuraInstanceIDs);
+-- A new duration is an update in UNIT_AURA_DELTA (Events.md, updatedAuraInstanceIDs);
 -- the stock redraw that caught one each frame is off, so the shown icons read
 -- their time again. An aura added or gone waits for the stock update, which
 -- renumbers them. UNVERIFIED: that a stun's time (diminishing returns included)

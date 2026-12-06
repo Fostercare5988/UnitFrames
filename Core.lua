@@ -1,5 +1,5 @@
 -- UnitFrames: Blizzard's player, target and pet frames, their auras and cast
--- bars, energy ticks. Doc headings are ClassicAPI's docs/API.md;
+-- bars, energy ticks. Doc headings are ClassicAPI's docs/api;
 -- "FrameXML" is the client's own code.
 if not CLASSIC_API_VERSION then error("UnitFrames needs ClassicAPI.", 0) end
 

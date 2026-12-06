@@ -90,7 +90,7 @@ local function Place(row)
 end
 
 local slots = {}
--- Each unit's buttons by the aura they show (its auraInstanceID, API.md AuraData):
+-- Each unit's buttons by the aura they show (its auraInstanceID, UnitAuras.md AuraData):
 -- two copies of one spell are two auras.
 local shown = { player = {}, target = {} }
 -- The unit's auras of the row's kind, in the game's order; one shown elsewhere
