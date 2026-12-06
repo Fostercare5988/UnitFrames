@@ -9,7 +9,11 @@ local OVERLAY = "Interface\\Buttons\\UI-Debuff-Overlays"
 
 local function OnEnter()
     GameTooltip:SetOwner(this, "ANCHOR_BOTTOMRIGHT")
-    GameTooltip:SetUnitAuraByAuraInstanceID(this.row.unit, this.auraInstanceID, this.row.filter)
+    if this.auraInstanceID then
+        GameTooltip:SetUnitAuraByAuraInstanceID(this.row.unit, this.auraInstanceID, this.row.filter)
+    elseif this.spellID then -- an aura only the cast cache knows has no ID (UnitAuras.md AuraData)
+        GameTooltip:SetSpellByID(this.spellID)
+    end
     GameTooltip:Show()
 end
 local function OnLeave() GameTooltip:Hide() end
