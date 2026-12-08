@@ -64,6 +64,31 @@ for bar, unit in pairs(BARS) do
     bar.lockShow = 1
 end
 
+-- A number as AbbreviateNumbers writes it (ClassicAPI docs/api Localization.md:
+-- one decimal below ten of a unit, rounded down, none from ten up; K and M), as a
+-- format and its one or two numbers, so the engine fills the text and no Lua
+-- string is made per change (### fontstring:SetFormattedText). Health and mana
+-- stay under a billion, the next unit.
+local SHORT = { "%d", "%d.%dK", "%dK", "%d.%dM", "%dM" }
+local WITH_PERCENT = {} -- the same, then " - " and the percent
+for i, format in ipairs(SHORT) do WITH_PERCENT[i] = format .. " - %d%%" end
+local function Short(n)
+    n = math.floor(n)
+    if n < 1000 then return 1, n end
+    if n < 10000 then
+        local tenths = math.floor(n / 100)
+        if tenths % 10 == 0 then return 3, tenths / 10 end -- 1000 is "1K", as Lua writes 1.0
+        return 2, math.floor(tenths / 10), tenths % 10
+    end
+    if n < 1000000 then return 3, math.floor(n / 1000) end
+    if n < 10000000 then
+        local tenths = math.floor(n / 100000)
+        if tenths % 10 == 0 then return 5, tenths / 10 end
+        return 4, math.floor(tenths / 10), tenths % 10
+    end
+    return 5, math.floor(n / 1000000)
+end
+
 local function Numbers(bar)
     bar = bar or this
     local unit = BARS[bar]
@@ -75,20 +100,29 @@ local function Numbers(bar)
         F.Text(fs, ""); fs:Hide()
         return
     end
-    local text
     local percent = math.floor(cur / max * 100)
     if HEALTH[bar] and max <= 100 and cur == percent then
-        text = percent .. "%" -- the server gives no exact health for this unit
-    elseif bar == TargetFrameHealthBar and cur < max then
-        text = AbbreviateNumbers(cur) .. " - " .. percent .. "%"
+        fs:SetFormattedText("%d%%", percent) -- the server gives no exact health for this unit
     else
-        text = AbbreviateNumbers(cur)
+        local form, a, b = Short(cur)
+        local hurt = bar == TargetFrameHealthBar and cur < max
+        local format = hurt and WITH_PERCENT[form] or SHORT[form]
+        if b then fs:SetFormattedText(format, a, b, percent) else fs:SetFormattedText(format, a, percent) end
     end
-    fs.written = nil -- the stock function wrote its own text just before
-    F.Text(fs, text)
+    fs.written = nil -- F.Text's last text is no longer there
     fs:Show()
 end
-hooksecurefunc("TextStatusBar_UpdateTextString", Numbers)
+-- The client's TextStatusBar_UpdateTextString writes "value / max" as a new string
+-- on every change (FrameXML TextStatusBar.lua:26), which Numbers wrote over at
+-- once: for these bars Numbers is the whole writer, as the client's shows or
+-- hides the bar by its max; every other bar goes to the client's.
+local Stock = TextStatusBar_UpdateTextString
+function TextStatusBar_UpdateTextString(bar)
+    bar = bar or this
+    if not BARS[bar] then return Stock(bar) end
+    if select(2, bar:GetMinMaxValues()) > 0 then bar:Show() else bar:Hide() end
+    Numbers(bar)
+end
 -- Death changes no mana value, so both numbers are read again then.
 hooksecurefunc("TargetFrame_CheckDead", function() Numbers(TargetFrameHealthBar); Numbers(TargetFrameManaBar) end)
 
