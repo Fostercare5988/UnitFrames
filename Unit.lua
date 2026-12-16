@@ -33,7 +33,7 @@ end
 hooksecurefunc("PlayerFrame_Update", ColorPlayer)
 hooksecurefunc("TargetFrame_CheckFaction", ColorTarget)
 -- It updates the frame in `this` (PartyMemberFrame.lua:43), once for each frame.
-hooksecurefunc("PartyMemberFrame_UpdateMember", function() ColorParty(PARTY[this:GetID()]) end)
+hooksecurefunc("PartyMemberFrame_UpdateMember", function() ColorParty(PARTY[this:GetID()]) end) -- vanillaforge-ignore: this-global (the stock function's own)
 F.apply.classColors = function() ColorPlayer(); ColorTarget(); for _, p in ipairs(PARTY) do ColorParty(p) end end
 F.apply.classColors()
 
@@ -90,7 +90,6 @@ local function Short(n)
 end
 
 local function Numbers(bar)
-    bar = bar or this
     local unit = BARS[bar]
     if not unit then return end
     local fs = bar.TextString
@@ -118,7 +117,7 @@ end
 -- hides the bar by its max; every other bar goes to the client's.
 local Stock = TextStatusBar_UpdateTextString
 function TextStatusBar_UpdateTextString(bar)
-    bar = bar or this
+    bar = bar or this -- vanillaforge-ignore: this-global (the stock callers leave it out)
     if not BARS[bar] then return Stock(bar) end
     if select(2, bar:GetMinMaxValues()) > 0 then bar:Show() else bar:Hide() end
     Numbers(bar)

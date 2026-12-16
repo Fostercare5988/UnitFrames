@@ -7,19 +7,19 @@ local db = UnitFramesDB
 local SIZE, GAP, PER_LINE, MAX = 20, 3, 8, 32
 local OVERLAY = "Interface\\Buttons\\UI-Debuff-Overlays"
 
-local function OnEnter()
-    GameTooltip:SetOwner(this, "ANCHOR_BOTTOMRIGHT")
-    if this.auraInstanceID then
-        GameTooltip:SetUnitAuraByAuraInstanceID(this.row.unit, this.auraInstanceID, this.row.filter)
-    elseif this.spellID then -- an aura only the cast cache knows has no ID (UnitAuras.md AuraData)
-        GameTooltip:SetSpellByID(this.spellID)
+local function OnEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    if self.auraInstanceID then
+        GameTooltip:SetUnitAuraByAuraInstanceID(self.row.unit, self.auraInstanceID, self.row.filter)
+    elseif self.spellID then -- an aura only the cast cache knows has no ID (UnitAuras.md AuraData)
+        GameTooltip:SetSpellByID(self.spellID)
     end
     GameTooltip:Show()
 end
 local function OnLeave() GameTooltip:Hide() end
-local function OnClick() -- right-click cancels a buff of yours
-    if this.row.unit == "player" and this.row.filter == "HELPFUL" and this.spellID then
-        C_Spell.CancelSpellByID(this.spellID)
+local function OnClick(self) -- right-click cancels a buff of yours
+    if self.row.unit == "player" and self.row.filter == "HELPFUL" and self.spellID then
+        C_Spell.CancelSpellByID(self.spellID)
     end
 end
 

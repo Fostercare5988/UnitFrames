@@ -152,7 +152,7 @@ end
 -- 2026-11-18).
 local auraName = {}
 hooksecurefunc("BuffButton_Update", function()
-    local b = this
+    local b = this -- vanillaforge-ignore: this-global (BuffButton_Update reads it)
     if not b.cd then return end
     local index = b.buffIndex
     local id = index >= 0 and GetPlayerBuffID(index)
@@ -240,9 +240,9 @@ local function Shown()
 end
 function F.TopRight()
     Shown()
-    local was = this -- the stock update reads its button from `this`
+    local was = this -- vanillaforge-ignore: this-global (BuffButton_Update reads its button from it)
     for _, area in ipairs(areas) do
-        for _, b in ipairs(area.buttons) do this = b; BuffButton_Update() end
+        for _, b in ipairs(area.buttons) do this = b; BuffButton_Update() end -- vanillaforge-ignore: this-global (BuffButton_Update reads it)
     end
     this = was
     Weapons()
