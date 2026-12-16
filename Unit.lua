@@ -128,23 +128,32 @@ hooksecurefunc("TargetFrame_CheckDead", function() Numbers(TargetFrameHealthBar)
 -- F5: the stock target of target redraws itself every frame it shows
 -- (TargetFrame.xml OnUpdate: TargetofTarget_OnUpdate, which also runs the target's
 -- whole aura update). Here it redraws when what it shows changes: the target picks
--- someone else (UNIT_TARGET), or that unit's health, power, auras, name or
--- portrait change (NamPower's GUID events: "targettarget" gets no unit events).
+-- someone else (UNIT_TARGET), or that unit's health, power or auras change: it gets
+-- unit events of its own as "targettarget", and the engine drops everyone else's
+-- (NamePlate.md "Unit events and tokens", ### frame:RegisterUnitEvent). The stock
+-- frame hears a new name, portrait or power type itself (UnitFrame.lua, UnitFrame_OnEvent).
 local tot = TargetofTargetFrame
 tot:SetScript("OnUpdate", nil)
-local driver = CreateFrame("Frame")
-local GUID_EVENTS = { "UNIT_HEALTH_GUID", "UNIT_MANA_GUID", "UNIT_RAGE_GUID", "UNIT_ENERGY_GUID",
-    "UNIT_AURA_GUID", "UNIT_NAME_UPDATE_GUID", "UNIT_PORTRAIT_UPDATE_GUID" }
-local POWER = { UNIT_MANA_GUID = true, UNIT_RAGE_GUID = true, UNIT_ENERGY_GUID = true }
-local shownGUID, listening, targetAlive
+local driver, live = CreateFrame("Frame"), CreateFrame("Frame") -- live: its bars and debuffs, while it shows
+local LIVE = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
+    "UNIT_AURA_DELTA" }
+local shownGUID, targetAlive
 
-local function Listen(on)
-    if listening == on then return end
-    listening = on
-    for _, e in ipairs(GUID_EVENTS) do
-        if on then driver:RegisterEvent(e) else driver:UnregisterEvent(e) end
+local function Live(on)
+    for _, e in ipairs(LIVE) do
+        if on then live:RegisterUnitEvent(e, "targettarget") else live:UnregisterEvent(e) end
     end
 end
+live:SetScript("OnEvent", function(_, e)
+    if e == "UNIT_HEALTH" or e == "UNIT_MAXHEALTH" then
+        UnitFrameHealthBar_Update(tot.healthbar, tot.unit)
+        TargetofTarget_CheckDead()
+    elseif e == "UNIT_AURA_DELTA" then
+        RefreshBuffs(tot, 0, tot.unit)
+    else
+        UnitFrameManaBar_Update(tot.manabar, tot.unit)
+    end
+end)
 -- The unit shown: its name and portrait when it is another unit.
 local function ReadUnit()
     local guid = UnitGUID("targettarget")
@@ -154,41 +163,27 @@ local function ReadUnit()
         tot.name:SetText(GetUnitName(tot.unit))
     end
     shownGUID = guid
-    Listen(guid ~= nil and tot:IsShown() and true or false)
 end
 
 driver:RegisterEvent("PLAYER_TARGET_CHANGED")
 driver:RegisterEvent("GROUP_ROSTER_UPDATE")
 driver:RegisterUnitEvent("UNIT_TARGET", "target")
 driver:RegisterUnitEvent("UNIT_HEALTH", "target")
-driver:SetScript("OnEvent", function(_, e, guid)
+driver:SetScript("OnEvent", function(_, e)
     if e == "UNIT_TARGET" or e == "GROUP_ROSTER_UPDATE" then
         -- Whether it shows can depend on the group (SHOW_TARGET_OF_TARGET_STATE).
         ReadUnit(); TargetofTarget_Update()
     elseif e == "PLAYER_TARGET_CHANGED" then -- TargetFrame's own handler updates it
         targetAlive = UnitHealth("target") > 0
         ReadUnit()
-    elseif e == "UNIT_HEALTH" then -- the stock update hides it while the target is dead
+    else -- the target's health: the stock update hides it while the target is dead
         local alive = UnitHealth("target") > 0
         if alive ~= targetAlive then targetAlive = alive; TargetofTarget_Update() end
-    elseif guid == shownGUID then
-        if e == "UNIT_HEALTH_GUID" then
-            UnitFrameHealthBar_Update(tot.healthbar, tot.unit)
-            TargetofTarget_CheckDead()
-        elseif POWER[e] then
-            UnitFrameManaBar_Update(tot.manabar, tot.unit)
-        elseif e == "UNIT_AURA_GUID" then
-            RefreshBuffs(tot, 0, tot.unit)
-        elseif e == "UNIT_NAME_UPDATE_GUID" then
-            tot.name:SetText(GetUnitName(tot.unit))
-        else
-            SetPortraitTexture(tot.portrait, tot.unit)
-        end
     end
 end)
 -- TargetFrame shows it when a target of target appears; read the unit then.
-tot:HookScript("OnShow", ReadUnit)
-tot:HookScript("OnHide", function() Listen(false) end)
+tot:HookScript("OnShow", function() ReadUnit(); Live(true) end)
+tot:HookScript("OnHide", function() Live(false) end)
 
 -- F6: the target's raid mark on its portrait. Solo, NamPower's SetRaidTarget sets
 -- one only this client sees and fires RAID_TARGET_UPDATE, so the game draws it
