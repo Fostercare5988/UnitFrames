@@ -144,12 +144,14 @@ end
 
 
 -- After the stock BuffButton_Update (every PLAYER_AURAS_CHANGED): hidden when the
--- aura has no icon or shows elsewhere (SuperWoW GetPlayerBuffID names it), then
+-- aura has no icon or shows elsewhere (SuperWoW's GetPlayerBuffID names it), then
 -- its countdown. An aura with no icon (a tracking aura such as Find Herbs) would
 -- be a bare grey edge; the rows under the frames leave those out too.
 -- Per spell ID: its name, or false when its aura has no icon. Read once: the two
 -- reads made new strings for every button at every change (0.13 KB/s, /lag
 -- 2026-11-18).
+-- GAP: ClassicAPI should give the spell ID of a GetPlayerBuff index: this is all
+-- UnitFrames needs SuperWoW for.
 local auraName = {}
 hooksecurefunc("BuffButton_Update", function()
     local b = this -- vanillaforge-ignore: this-global (BuffButton_Update reads it)
