@@ -38,7 +38,7 @@ local function Render()
     if period > 2 and now >= start + period then start, period = start + period, 2 end
     local elapsed = (now - start) % period
     local x = half + (width - 2 * half) * elapsed / period
-    x = math.floor(x * scale + 0.5) / scale -- move only when the screen pixel changes
+    x = math.round(x * scale) / scale -- move only when the screen pixel changes
     if x ~= lastX then lastX = x; spark:SetPoint("CENTER", bar, "LEFT", x, 0) end
 end
 
